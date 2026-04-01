@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>軟體授權序號管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep: #06090f;
+    --bg-card: rgba(12, 19, 33, 0.7);
+    --bg-card-hover: rgba(18, 28, 48, 0.8);
+    --border: rgba(100, 140, 200, 0.08);
+    --border-hover: rgba(56, 189, 248, 0.25);
+    --accent: #0ea5e9;
+    --accent-light: #38bdf8;
+    --accent-glow: rgba(14, 165, 233, 0.12);
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --success: #22c55e;
+    --text-primary: #e8edf5;
+    --text-secondary: #7a8baa;
+    --text-muted: #3e4d6a;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Noto Sans TC', system-ui, sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(14,165,233,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(99,102,241,0.03) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .page-wrapper { position: relative; z-index: 1; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes breathe { 0%,100% { box-shadow: 0 0 24px rgba(14,165,233,0.1); } 50% { box-shadow: 0 0 36px rgba(14,165,233,0.2); } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+  .container { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    backdrop-filter: blur(12px);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+  }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: var(--sans); font-weight: 500;
+    transition: all 0.2s ease; display: inline-flex;
+    align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: white; padding: 10px 22px; font-size: 14px;
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #38bdf8, #0ea5e9); box-shadow: 0 4px 20px rgba(14,165,233,0.3); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+  .btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 7px; }
+
+  .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+  .btn-danger:hover { background: linear-gradient(135deg, #f87171, #ef4444); }
+
+  .btn-ghost {
+    background: transparent; border: 1px solid rgba(100,140,200,0.15);
+    color: var(--text-secondary); padding: 9px 18px; font-size: 13px;
+  }
+  .btn-ghost:hover { border-color: rgba(100,140,200,0.3); color: var(--text-primary); background: rgba(100,140,200,0.04); }
+
+  .btn-copy {
+    background: none; border: none; cursor: pointer; padding: 4px 6px;
+    color: var(--text-muted); font-size: 14px; transition: color 0.2s;
+    display: inline-flex; align-items: center;
+  }
+  .btn-copy:hover { color: var(--accent); }
+  .btn-copy.copied { color: var(--success); }
+
+  /* Inputs */
+  .input {
+    background: rgba(6,9,15,0.7); border: 1px solid rgba(100,140,200,0.15);
+    color: var(--text-primary); padding: 10px 14px; border-radius: 8px;
+    font-size: 14px; outline: none; transition: all 0.2s;
+    font-family: var(--sans); width: 100%;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,0.08); }
+  .input::placeholder { color: var(--text-muted); }
+
+  /* Mono text */
+  .mono { font-family: var(--mono); letter-spacing: 0.6px; }
+
+  /* Progress dots */
+  .progress-bar { display: flex; gap: 5px; align-items: center; }
+  .progress-seg { width: 28px; height: 5px; border-radius: 3px; transition: all 0.4s ease; }
+
+  /* Tags */
+  .user-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 14px; border-radius: 20px;
+    background: rgba(14,165,233,0.06);
+    border: 1px solid rgba(14,165,233,0.1);
+    font-size: 13px; transition: all 0.2s;
+  }
+  .user-tag .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* Toast */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    padding: 14px 22px; border-radius: 10px; font-size: 14px;
+    animation: slideRight 0.3s ease; backdrop-filter: blur(16px);
+    font-family: var(--sans); display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .toast-success { background: rgba(14,165,233,0.92); color: white; }
+  .toast-error { background: rgba(239,68,68,0.92); color: white; }
+
+  /* Admin panel */
+  .admin-panel {
+    background: rgba(12,19,33,0.6); border: 1px solid rgba(100,140,200,0.08);
+    border-radius: 14px; padding: 22px; backdrop-filter: blur(8px);
+  }
+
+  .log-entry {
+    display: flex; gap: 12px; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid rgba(100,140,200,0.04);
+    font-size: 13px;
+  }
+  .log-badge {
+    display: inline-block; padding: 2px 9px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .log-badge.claim { background: rgba(14,165,233,0.12); color: var(--accent-light); }
+  .log-badge.release { background: rgba(239,68,68,0.12); color: #f87171; }
+
+  /* Claim form */
+  .claim-form {
+    background: rgba(14,165,233,0.03); border-radius: 10px; padding: 16px;
+    border: 1px solid rgba(14,165,233,0.1); animation: fadeUp 0.2s ease;
+    margin: 14px 0 4px;
+  }
+  .claim-form-inner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* Download box */
+  .download-box {
+    background: linear-gradient(135deg, rgba(14,165,233,0.06), rgba(16,185,129,0.04));
+    border: 1px solid rgba(14,165,233,0.12);
+    border-radius: 14px; padding: 28px;
+    animation: fadeUp 0.5s ease, breathe 4s ease infinite;
+  }
+
+  /* Status badge */
+  .status-full {
+    font-size: 12px; color: var(--danger); font-weight: 500;
+    padding: 5px 12px; background: rgba(239,68,68,0.07);
+    border-radius: 6px; border: 1px solid rgba(239,68,68,0.1);
+  }
+
+  /* Number badge */
+  .num-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+
+  /* Loading */
+  .loading-screen {
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh; flex-direction: column; gap: 16px;
+  }
+  .loading-bar {
+    width: 120px; height: 3px; background: rgba(100,140,200,0.1);
+    border-radius: 2px; overflow: hidden;
+  }
+  .loading-bar-inner {
+    width: 40%; height: 100%; background: var(--accent); border-radius: 2px;
+    animation: shimmer 1.2s ease infinite;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light), var(--accent));
+    background-size: 200% 100%;
+  }
+
+  /* Scrollbar */
+  .log-scroll { max-height: 260px; overflow-y: auto; }
+  .log-scroll::-webkit-scrollbar { width: 4px; }
+  .log-scroll::-webkit-scrollbar-track { background: transparent; }
+  .log-scroll::-webkit-scrollbar-thumb { background: rgba(100,140,200,0.15); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .container { padding: 0 14px; }
+    .card { padding: 16px; }
+    .key-header { flex-direction: column; align-items: flex-start !important; }
+    .key-actions { width: 100%; justify-content: space-between; }
+    .mono { font-size: 12px !important; }
+    h1 { font-size: 24px !important; }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page-wrapper">
+  <div id="loading" class="loading-screen">
+    <div class="loading-bar"><div class="loading-bar-inner"></div></div>
+    <div style="color: var(--text-secondary); font-size: 14px;">載入中...</div>
+  </div>
+
+  <div id="app" class="hidden">
+    <!-- Toast container -->
+    <div id="toasts" class="toast-container"></div>
+
+    <!-- Header -->
+    <div class="container" style="padding-top: 44px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+        <div style="animation: fadeUp 0.4s ease;">
+          <div style="font-size: 12px; color: var(--accent); font-weight: 500; letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 8px;">
+            LICENSE MANAGEMENT
+          </div>
+          <h1 style="font-size: 30px; font-weight: 700; color: var(--text-primary); line-height: 1.3;">
+            軟體授權序號管理
+          </h1>
+          <p style="color: var(--text-secondary); margin-top: 6px; font-size: 14px;">
+            每組序號最多可供 <strong style="color:var(--text-primary)">3</strong> 台裝置啟用 · 請先下載安裝檔再領用序號
+          </p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleAdmin()" style="margin-top: 4px;">⚙️ 管理</button>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="container hidden" style="margin-top: 20px;">
+      <div class="admin-panel">
+        <div id="admin-login">
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <span style="color: var(--text-secondary); font-size: 14px;">🔒 管理員密碼：</span>
+            <input class="input" type="password" id="admin-pw" placeholder="輸入密碼" style="width: 200px;"
+              onkeydown="if(event.key==='Enter') loginAdmin()">
+            <button class="btn btn-primary btn-sm" onclick="loginAdmin()">登入</button>
+          </div>
+        </div>
+        <div id="admin-controls" class="hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+            <span style="color: var(--accent-light); font-weight: 500; font-size: 15px;">🔓 管理員模式</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-ghost btn-sm" onclick="toggleLog()">📋 操作紀錄</button>
+              <button class="btn btn-ghost btn-sm" onclick="toggleEditLink()">🔗 修改連結</button>
+              <button class="btn btn-ghost btn-sm" onclick="logoutAdmin()">登出</button>
+            </div>
+          </div>
+          <div id="edit-link-form" class="hidden" style="display: flex; gap: 12px; margin-bottom: 16px; align-items: center;">
+            <input class="input" id="new-link" placeholder="輸入新的下載連結" style="flex: 1;">
+            <button class="btn btn-primary btn-sm" onclick="saveLink()">儲存</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleEditLink()">取消</button>
+          </div>
+          <div id="log-panel" class="hidden">
+            <div class="log-scroll" id="log-list" style="background: rgba(0,0,0,0.25); border-radius: 10px; padding: 16px;">
+              <div style="color: var(--text-muted); text-align: center; padding: 20px; font-size: 14px;">暫無操作紀錄</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Download Section -->
+    <div class="container" style="margin-top: 28px;">
+      <div class="download-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <div style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">📦 軟體安裝檔下載</div>
+            <div style="font-size: 13px; color: var(--text-secondary);">請先下載安裝程式，再領用序號進行啟用</div>
+          </div>
+          <a id="download-btn" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration: none;">
+            <button class="btn btn-primary" style="padding: 13px 30px; font-size: 15px;">
+              ⬇️ 下載安裝檔
+            </button>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Serial Keys List -->
+    <div class="container" style="margin-top: 32px; padding-bottom: 60px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="font-size: 17px; font-weight: 600;">授權序號列表</h2>
+        <div id="total-count" style="font-size: 13px; color: var(--text-secondary);"></div>
+      </div>
+      <div id="keys-list" style="display: flex; flex-direction: column; gap: 14px;"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="container" style="padding-bottom: 40px;">
+      <div style="text-align: center; padding-top: 20px; border-top: 1px solid var(--border);">
+        <div style="color: var(--text-muted); font-size: 12px;">
+          License Manager · 資料同步於雲端
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  設定區 — 你只需要改這裡
+// ============================================================
+const CONFIG = {
+  // ▼▼▼ 請把下面這兩個值換成你自己的 JSONBin 資訊 ▼▼▼
+  JSONBIN_BIN_ID: '69ccdd32aaba882197b3d323',
+  JSONBIN_API_KEY: '$2a$10$2fRNrlcHojexXyDrxbOBo.T/cR4Eg6nCRPwvU.90KqPdGfRvSvkAO',
+  // ▲▲▲ 只需要改上面這兩行 ▲▲▲
+
+  ADMIN_PASSWORD: 'admin123',  // 管理員密碼，請改成你自己的
+  DOWNLOAD_URL: 'https://drive.google.com/file/d/1heK7yu8HoSPwKbzzA1q9ILZziFtH1MXd/view?usp=sharing',  // 預設下載連結
+  MAX_CLAIMS: 3,
+  SERIAL_KEYS: [
+    'XCMF-0010-9911-0013-4188',
+    'XCMF-0010-9912-0718-4288',
+    'XCMF-0010-9913-0618-0288',
+    'XCMF-0010-9914-0115-4488',
+    'XCMF-0010-9915-0512-0888',
+    'XCMF-0010-9915-0811-4388',
+    'XCMF-0010-9916-0010-4788',
+  ]
+};
+
+// ============================================================
+//  State
+// ============================================================
+let state = {
+  claims: {},      // { "XCMF-...": [{ name, claimedAt }] }
+  logs: [],        // [{ action, name, key, time }]
+  downloadUrl: CONFIG.DOWNLOAD_URL,
+};
+let adminAuth = false;
+let claimingKey = null;
+
+// ============================================================
+//  JSONBin API
+// ============================================================
+const BIN_URL = `https://api.jsonbin.io/v3/b/${CONFIG.JSONBIN_BIN_ID}`;
+const HEADERS = {
+  'Content-Type': 'application/json',
+  'X-Master-Key': CONFIG.JSONBIN_API_KEY,
+};
+
+async function loadFromCloud() {
+  try {
+    const res = await fetch(`${BIN_URL}/latest`, { headers: HEADERS });
+    if (!res.ok) throw new Error(res.statusText);
+    const json = await res.json();
+    if (json.record) {
+      state = { claims: {}, logs: [], downloadUrl: CONFIG.DOWNLOAD_URL, ...json.record };
+    }
+  } catch (e) {
+    console.error('載入失敗:', e);
+    showToast('無法連線雲端資料庫，請檢查設定', 'error');
+  }
+}
+
+async function saveToCloud() {
+  try {
+    await fetch(BIN_URL, {
+      method: 'PUT',
+      headers: HEADERS,
+      body: JSON.stringify(state),
+    });
+  } catch (e) {
+    console.error('儲存失敗:', e);
+    showToast('儲存失敗，請稍後重試', 'error');
+  }
+}
+
+// ============================================================
+//  Toast
+// ============================================================
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `${type === 'error' ? '⚠️' : '✓'} ${msg}`;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ============================================================
+//  Render
+// ============================================================
+function render() {
+  // Download link
+  document.getElementById('download-btn').href = state.downloadUrl;
+
+  // Total count
+  const totalClaimed = Object.values(state.claims).reduce((a, c) => a + (c ? c.length : 0), 0);
+  document.getElementById('total-count').textContent =
+    `已領用 ${totalClaimed} / ${CONFIG.SERIAL_KEYS.length * CONFIG.MAX_CLAIMS} 組`;
+
+  // Keys
+  const list = document.getElementById('keys-list');
+  list.innerHTML = '';
+
+  CONFIG.SERIAL_KEYS.forEach((key, idx) => {
+    const keyClaims = state.claims[key] || [];
+    const full = keyClaims.length >= CONFIG.MAX_CLAIMS;
+    const isClaiming = claimingKey === key;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animation = `fadeUp ${0.3 + idx * 0.06}s ease`;
+
+    // Header
+    let headerHtml = `
+      <div class="key-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+          <span class="num-badge" style="background:${full ? 'rgba(239,68,68,0.1)' : 'var(--accent-glow)'}; color:${full ? 'var(--danger)' : 'var(--accent-light)'};">
+            ${idx + 1}
+          </span>
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <code class="mono" style="font-size:14px; font-weight:500; color:${full ? 'var(--text-muted)' : 'var(--text-primary)'}; overflow:hidden; text-overflow:ellipsis;">${key}</code>
+            <button class="btn-copy" onclick="copyKey('${key}', this)" title="複製序號">📋</button>
+          </div>
+        </div>
+        <div class="key-actions" style="display:flex; align-items:center; gap:12px;">
+          <div class="progress-bar">
+            ${[0,1,2].map(i => `<div class="progress-seg" style="background:${i < keyClaims.length ? (keyClaims.length >= 3 ? 'var(--danger)' : keyClaims.length >= 2 ? 'var(--warning)' : 'var(--accent)') : 'rgba(100,140,200,0.08)'};"></div>`).join('')}
+            <span style="font-size:12px; color:var(--text-secondary); margin-left:6px;">${keyClaims.length}/${CONFIG.MAX_CLAIMS}</span>
+          </div>
+          ${full
+            ? '<span class="status-full">已額滿</span>'
+            : isClaiming
+              ? ''
+              : `<button class="btn btn-primary btn-sm" onclick="startClaim('${key}')">領用</button>`
+          }
+        </div>
+      </div>`;
+
+    // Claim form
+    let formHtml = '';
+    if (isClaiming) {
+      formHtml = `
+        <div class="claim-form">
+          <div class="claim-form-inner">
+            <input class="input" id="claim-name" placeholder="請輸入您的姓名" style="flex:1; min-width:150px;"
+              onkeydown="if(event.key==='Enter') submitClaim('${key}')">
+            <button class="btn btn-primary btn-sm" onclick="submitClaim('${key}')">確認領用</button>
+            <button class="btn btn-ghost btn-sm" onclick="cancelClaim()">取消</button>
+          </div>
+        </div>`;
+    }
+
+    // User tags
+    let tagsHtml = '';
+    if (keyClaims.length > 0) {
+      tagsHtml = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">`;
+      keyClaims.forEach(c => {
+        const date = new Date(c.claimedAt).toLocaleDateString('zh-TW');
+        tagsHtml += `
+          <div class="user-tag">
+            <span class="dot"></span>
+            <span style="color:var(--text-primary); font-weight:500;">${escHtml(c.name)}</span>
+            <span style="color:var(--text-muted); font-size:11px;">${date}</span>
+            ${adminAuth ? `<button class="btn btn-danger" style="margin-left:4px;" onclick="releaseClaim('${key}','${escAttr(c.name)}')">釋放</button>` : ''}
+          </div>`;
+      });
+      tagsHtml += '</div>';
+    }
+
+    card.innerHTML = headerHtml + formHtml + tagsHtml;
+    list.appendChild(card);
+  });
+
+  // Focus name input if claiming
+  if (claimingKey) {
+    setTimeout(() => { const el = document.getElementById('claim-name'); if (el) el.focus(); }, 50);
+  }
+
+  // Render logs
+  renderLogs();
+}
+
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  if (!state.logs || state.logs.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:20px; font-size:14px;">暫無操作紀錄</div>';
+    return;
+  }
+  el.innerHTML = state.logs.slice(0, 100).map(log => `
+    <div class="log-entry">
+      <span class="log-badge ${log.action === '領用' ? 'claim' : 'release'}">${escHtml(log.action)}</span>
+      <span style="color:var(--text-primary); font-weight:500;">${escHtml(log.name)}</span>
+      <span class="mono" style="color:var(--text-muted); font-size:11px;">${log.key ? '...' + log.key.slice(-9) : ''}</span>
+      <span style="color:var(--text-muted); margin-left:auto; font-size:12px; flex-shrink:0;">${escHtml(log.time || '')}</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+//  Actions
+// ============================================================
+function copyKey(key, btn) {
+  navigator.clipboard.writeText(key).then(() => {
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+function startClaim(key) {
+  claimingKey = key;
+  render();
+}
+
+function cancelClaim() {
+  claimingKey = null;
+  render();
+}
+
+async function submitClaim(key) {
+  const input = document.getElementById('claim-name');
+  const name = input ? input.value.trim() : '';
+  if (!name) { showToast('請輸入您的姓名', 'error'); return; }
+
+  // Re-fetch latest data to prevent race condition
+  await loadFromCloud();
+
+  const keyClaims = state.claims[key] || [];
+  if (keyClaims.length >= CONFIG.MAX_CLAIMS) {
+    showToast('此序號已達領用上限（可能剛被別人領走了）', 'error');
+    claimingKey = null; render(); return;
+  }
+  if (keyClaims.some(c => c.name === name)) {
+    showToast('您已經領用過此序號', 'error'); return;
+  }
+
+  // Save
+  if (!state.claims[key]) state.claims[key] = [];
+  state.claims[key].push({ name, claimedAt: new Date().toISOString() });
+  if (!state.logs) state.logs = [];
+  state.logs.unshift({
+    action: '領用', name, key,
+    time: new Date().toLocaleString('zh-TW'),
+  });
+  state.logs = state.logs.slice(0, 200);
+
+  await saveToCloud();
+  claimingKey = null;
+  showToast(`${name} 已成功領用序號`);
+  render();
+}
+
+async function releaseClaim(key, name) {
+  if (!confirm(`確定要釋放 ${name} 的序號嗎？`)) return;
+
+  state.claims[key] = (state.claims[key] || []).filter(c => c.name !== name);
+  if (!state.logs) state.logs = [];
+  state.logs.unshift({
+    action: '釋放', name, key,
+    time: new Date().toLocaleString('zh-TW'),
+    by: '管理員',
+  });
+
+  await saveToCloud();
+  showToast(`已釋放 ${name} 的序號`);
+  render();
+}
+
+// ============================================================
+//  Admin
+// ============================================================
+function toggleAdmin() {
+  document.getElementById('admin-panel').classList.toggle('hidden');
+}
+
+function loginAdmin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === CONFIG.ADMIN_PASSWORD) {
+    adminAuth = true;
+    document.getElementById('admin-login').classList.add('hidden');
+    document.getElementById('admin-controls').classList.remove('hidden');
+    render();
+  } else {
+    showToast('密碼錯誤', 'error');
+  }
+}
+
+function logoutAdmin() {
+  adminAuth = false;
+  document.getElementById('admin-login').classList.remove('hidden');
+  document.getElementById('admin-controls').classList.add('hidden');
+  document.getElementById('admin-pw').value = '';
+  document.getElementById('log-panel').classList.add('hidden');
+  document.getElementById('edit-link-form').classList.add('hidden');
+  render();
+}
+
+function toggleLog() {
+  document.getElementById('log-panel').classList.toggle('hidden');
+}
+
+function toggleEditLink() {
+  const form = document.getElementById('edit-link-form');
+  form.classList.toggle('hidden');
+  if (!form.classList.contains('hidden')) {
+    document.getElementById('new-link').value = state.downloadUrl;
+  }
+}
+
+async function saveLink() {
+  const url = document.getElementById('new-link').value.trim();
+  if (!url) return;
+  state.downloadUrl = url;
+  await saveToCloud();
+  document.getElementById('edit-link-form').classList.add('hidden');
+  showToast('下載連結已更新');
+  render();
+}
+
+// ============================================================
+//  Utility
+// ============================================================
+function escHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escAttr(str) {
+  return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ============================================================
+//  Init
+// ============================================================
+async function init() {
+  await loadFromCloud();
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
